@@ -1,0 +1,1 @@
+Welcome to the **RustifyAuth** Wiki! This project is an authentication and authorization server library based on OAuth 2.0 and OAuth 2.1 written in Rust. The goal is to provide developers with an extensible, secure, and scalable solution for managing OAuth flows with additional advanced security features.
