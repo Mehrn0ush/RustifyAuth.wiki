@@ -35,7 +35,7 @@ After installation, you can start by configuring your environment, token store, 
 
 ***
 
-Features
+### Features
 OAuth 2.0 & OAuth 2.1 Support: Full compliance with RFC 6749 (OAuth 2.0) and draft specifications of OAuth 2.1.
 PKCE Support: Proof Key for Code Exchange, providing enhanced security for public clients.
 Token Management: In-memory and pluggable token stores for managing access and refresh tokens.
@@ -59,7 +59,7 @@ In the future, we plan to add additional flows based on community needs.
 
 ***
 
-Configuration
+### Configuration
 Environment Variables
 RustifyAuth uses a `.env` file to handle sensitive data like secrets and tokens. Example `.env` file:
 ```
@@ -79,7 +79,7 @@ Ensure you configure your JWT with appropriate signing algorithms and keys. You 
 
 ***
 
-Endpoints
+### Endpoints
 Authorization Endpoint (Authorization Code Flow)
 
 Route: /authorize
@@ -104,7 +104,7 @@ Refer to the full [API Documentation](https://github.com/Mehrn0ush/RustifyAuth/w
 
 ***
 
-Usage
+### Usage
 Here’s a quick example to set up an OAuth2 Authorization Code Flow with PKCE:
 ```
 use rustify_auth::token_store::InMemoryTokenStore;
@@ -129,7 +129,7 @@ For more detailed examples and advanced usage, visit the [Examples](https://gith
 
 ***
 
-Testing
+### Testing
 RustifyAuth comes with a comprehensive suite of tests to ensure the functionality of various components.
 
 Running Tests
@@ -139,8 +139,3 @@ cargo test
 
 ```
 
-Example Tests
-test_revoke_token_with_hint: Tests token revocation with the token_type_hint parameter.
-test_revoke_token_invalid: Tests the behavior when an invalid token is provided for revocation.
-test_update_client: Ensures that client metadata is updated correctly.
-You can refer to the full test suite in the /tests directory.
