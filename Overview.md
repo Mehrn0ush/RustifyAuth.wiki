@@ -1,0 +1,1 @@
+RustifyAuth is a modular OAuth 2.0 and OAuth 2.1 compliant authentication library that enables developers to implement authorization flows such as Authorization Code with PKCE, Client Credentials, Refresh Token, and more. The library is designed to be used in production environments with a focus on performance and security.
