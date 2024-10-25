@@ -345,7 +345,7 @@ The following errors might occur during the device authorization flow:
 
 
 # Authorization Grant Type Flow
-Welcome to the Authorization Grant Type Documentation for the RustifyAuth library! This page provides a comprehensive guide to implementing the Authorization Code Flow with PKCE (Proof Key for Code Exchange) in RustifyAuth, ensuring a secure and robust authorization process for developers.
+This section provides a comprehensive guide to implementing the Authorization Code Flow with PKCE (Proof Key for Code Exchange) in RustifyAuth, ensuring a secure and robust authorization process for developers.
 
 
 ## Overview
@@ -466,3 +466,116 @@ let token_response = rustify_auth.exchange_code_for_token(token_request);
 **Advanced Use Cases**
 1. TOTP Authentication: For additional security, combine the Authorization Code Flow with TOTP for multifactor authentication.
 1. Introspection and Revocation: Enable introspection and revocation endpoints to manage and verify token validity.
+
+
+***
+
+***
+
+# Client Credentials Grant 
+This section provides a clear explanation of the Client Credentials Flow, enabling developers to implement machine-to-machine authorization for secure API access.
+
+## Overview
+The Client Credentials Grant in RustifyAuth is designed for scenarios where applications need to directly access their resources without user involvement. This grant type is best suited for machine-to-machine authentication, where secure access to APIs is essential.
+
+RustifyAuth’s Client Credentials Flow verifies client credentials, scopes, and generates a JWT or opaque token for secure access to APIs.
+
+## Step-by-Step Guide
+**Client Credentials Request**
+1. Initiate the Client Credentials Grant
+The client application submits a request containing the following parameters to the /token endpoint:
+
+grant_type: Must be set to "client_credentials" for this flow.
+client_id: The unique identifier for the client application.
+client_secret: A secret known only to the client and the authorization server.
+scope: Optional, specifies the level of access requested.
+
+2. Endpoint Example
+
+```
+POST /token
+{
+  "grant_type": "client_credentials",
+  "client_id": "your_client_id",
+  "client_secret": "your_client_secret",
+  "scope": "read write"
+}
+```
+
+**Token Issuance**
+Upon receiving a valid request, RustifyAuth performs the following:
+
+1. Validate Client Credentials
+RustifyAuth verifies client_id and client_secret by checking against stored credentials. If credentials are valid, RustifyAuth proceeds to issue a token.
+
+2. Validate Scope
+RustifyAuth checks if the requested scope is authorized for the client. If an invalid scope is provided, an error is returned.
+
+3. Generate Access Token
+RustifyAuth generates an access token for the client, typically with a set expiration time (e.g., 1 hour).
+
+4. Return Token Response
+A JSON response is sent to the client, containing the access token and token details.
+
+**Token Response Structure**
+The token response contains the following attributes:
+
+* `access_token`: The token used to access APIs.
+* `token_type`: Typically "Bearer".
+* `expires_in`: Time in seconds for which the token is valid.
+* `scope`: The granted scope(s).
+
+**Example Response:**
+
+```
+{
+  "access_token": "your_access_token",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "scope": "read write"
+}
+```
+
+**Error Handling**
+RustifyAuth provides informative errors to help identify issues with the client credentials request. Here are common errors:
+
+* Invalid Client: Returned when client_id or client_secret is incorrect.
+* Unsupported Grant Type: Occurs if the grant_type is not "`client_credentials`".
+* Invalid Scope: Triggered if the requested scope is not permitted for the client.
+
+**Security Recommendations**
+To maximize security in your Client Credentials Grant implementation, consider the following:
+
+* Secure Storage for Client Secrets: Store client_secret securely (e.g., in a secure vault).
+* Use HTTPS: Always send client credentials over HTTPS to prevent interception.
+* Scope Restriction: Only assign the necessary scopes for each client, minimizing permissions.
+* Rate Limiting: Implement rate limiting to prevent abuse by malicious clients.
+
+**Example Code**
+Below is sample code to demonstrate the Client Credentials Flow using RustifyAuth.
+
+**Client Credentials Request:**
+
+```
+let client_credentials_request = ClientCredentialsRequest {
+    grant_type: "client_credentials".to_string(),
+    client_id: "your_client_id".to_string(),
+    client_secret: "your_client_secret".to_string(),
+    scope: Some("read write".to_string()),
+};
+```
+
+**Token Issuance:**
+
+```
+let storage = Arc::new(MockStorageBackend::new()); // Mock or actual storage backend
+let token_response = handle_client_credentials(
+    web::Json(client_credentials_request),
+    web::Data::new(storage),
+).await;
+```
+
+**Advanced Use Cases**
+1. Scope Restrictions: Tailor scopes for specific clients to limit API access.
+2. Expiring Tokens: Set custom expiration durations for tokens, adapting to each client’s needs.
+3. Custom Token Claims: Embed additional claims in tokens, such as client information, to enhance authorization checks.
