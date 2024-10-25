@@ -725,3 +725,155 @@ if let Ok(token_response) = result {
     println!("Access Token: {}", token_response.access_token);
 }
 ```
+
+
+***
+
+***
+
+***
+# Dynamic Client Registration
+## Overview
+Dynamic Client Registration allows new clients (applications) to register with the authorization server dynamically, receiving a client ID and secret for future authentication. RustifyAuth supports this functionality, enabling developers to automate the registration of new applications.
+
+## Client Registration Endpoint
+The /register endpoint enables clients to register themselves with the authorization server, specifying necessary details such as redirect URIs and supported grant types.
+
+**Endpoint**: /register
+**Method**: POST
+**Headers**:
+**Authorization**: Bearer <admin_token> - Required for authorization.
+**X-Token-Binding** (optional) - A unique identifier for binding the client registration to a specific security token.
+**Request Payload**
+The payload should contain essential metadata about the client:
+
+```
+{
+  "client_name": "My Application",
+  "redirect_uris": ["https://myapp.com/callback"],
+  "grant_types": ["authorization_code"],
+  "response_types": ["code"],
+  "software_statement": "optional_statement"
+}
+```
+* client_name: The name of the client application.
+* redirect_uris: A list of URIs to which authorization responses can be sent. At least one URI is required.
+* grant_types: Grant types supported by the client (e.g., authorization_code, client_credentials).
+* response_types: The expected response types (e.g., code, token).
+* software_statement: Optional information about the software, such as metadata or version.
+
+**Sample Registration Request**
+```
+curl -X POST https://yourauthserver.com/register \
+  -H "Authorization: Bearer valid_admin_token" \
+  -H "Content-Type: application/json" \
+  -d '{
+        "client_name": "Example Client",
+        "redirect_uris": ["https://example.com/callback"],
+        "grant_types": ["authorization_code"],
+        "response_types": ["code"]
+      }'
+```
+Response
+On successful registration, the server returns the following:
+
+```
+{
+  "client_id": "client_<unique_identifier>",
+  "client_secret": "secret_<unique_identifier>"
+}
+```
+
+* client_id: The unique identifier for the registered client.
+* client_secret: The client’s secret, used for authentication.
+
+## Updating Client Information
+The /update/{client_id} endpoint allows an existing client’s information to be updated, such as redirect URIs, grant types, or client name. Only authorized administrators may update client information.
+
+Endpoint: /update/{client_id}
+Method: PUT
+Headers:
+Authorization: Bearer <admin_token> - Required for authorization.
+Path Parameter: client_id - The ID of the client to be updated.
+Request Payload
+Only the fields to be updated need to be included. Missing fields remain unchanged.
+
+```
+{
+  "client_name": "Updated Client Name",
+  "redirect_uris": ["https://updatedapp.com/callback"],
+  "grant_types": ["client_credentials"],
+  "response_types": ["token"]
+}
+```
+Response
+If successful, the server returns:
+
+```
+{
+  "message": "Client updated successfully"
+}
+```
+
+Access Control
+RustifyAuth integrates Role-Based Access Control (RBAC) for client management endpoints, where only admin-role users can register or update client information. You can customize RBAC to allow different roles or enhance role validation for various grant types and client access levels.
+
+Example RBAC Logic (for testing)
+The current implementation mock checks for an admin token:
+
+```
+pub fn rbac_check(token: &str, required_role: &str) -> Result<(), &'static str> {
+    if token == "valid_admin_token" && required_role == "admin" {
+        Ok(())
+    } else {
+        Err("Unauthorized")
+    }
+}
+```
+Error Handling
+RustifyAuth returns clear error messages for common issues during registration:
+
+401 Unauthorized: Invalid or missing authorization token.
+400 Bad Request: Missing required fields, such as redirect_uris.
+404 Not Found: Attempting to update a non-existent client.
+500 Internal Server Error: Issues with server configuration or storage.
+Testing the Registration Process
+Tests validate registration, updating, and error responses:
+
+Success: Registers a client and checks for a non-empty client_id and client_secret.
+Unauthorized: Attempts registration with an invalid token, expecting a 401 Unauthorized.
+Missing Fields: Sends an incomplete payload to verify 400 Bad Request.
+Update Client: Updates specific fields and verifies persistence in the ClientStore.
+Sample Test for Registration Success
+
+```
+#[actix_web::test]
+async fn test_register_client_success() {
+    let store = web::Data::new(RwLock::new(ClientStore::new(InMemoryTokenStore::new())));
+
+    let metadata = ClientMetadata {
+        client_name: "Test Client".to_string(),
+        redirect_uris: vec!["http://localhost/callback".to_string()],
+        grant_types: vec!["authorization_code".to_string()],
+        response_types: vec!["code".to_string()],
+        software_statement: None,
+    };
+
+    let app = test::init_service(App::new().app_data(store.clone()).route(
+        "/register",
+        web::post().to(register_client_handler::<InMemoryTokenStore>),
+    ))
+    .await;
+
+    let req = test::TestRequest::post()
+        .uri("/register")
+        .insert_header(("Authorization", "Bearer valid_admin_token"))
+        .set_json(&metadata)
+        .to_request();
+
+    let resp: ClientRegistrationResponse = test::call_and_read_body_json(&app, req).await;
+
+    assert!(!resp.client_id.is_empty());
+    assert!(!resp.client_secret.is_empty());
+}
+```
