@@ -144,7 +144,7 @@ cargo test
 
 ***
 
-### Device Authorization Flow
+# Device Authorization Flow
 
 ## Overview
 
@@ -336,3 +336,133 @@ The following errors might occur during the device authorization flow:
 2. Authorization Time: Devices should respect the `expires_in` and `interval` values provided in the `DeviceAuthorizationResponse`.
 3. Scopes and Permissions: Ensure that tokens are generated with the correct scopes based on the client's request.
 
+
+***
+
+
+
+***
+
+
+# Authorization Grant Type Documentation for RustifyAuth****
+Welcome to the Authorization Grant Type Documentation for the RustifyAuth library! This page provides a comprehensive guide to implementing the Authorization Code Flow with PKCE (Proof Key for Code Exchange) in RustifyAuth, ensuring a secure and robust authorization process for developers.
+
+
+## Overview
+The Authorization Code Flow with PKCE in RustifyAuth is designed to enable secure access delegation, commonly used by both confidential and public clients. PKCE adds an extra layer of security to ensure that authorization codes cannot be intercepted or misused.
+
+This guide walks through each step of the Authorization Grant Type, allowing developers to securely implement the flow in their applications.
+
+## Step-by-Step Guide
+**Authorization Request**
+1. Initiate Authorization
+The client (application) begins the authorization request by providing the following parameters to the authorization endpoint:
+
+* `response_type`: Must be set to "`code`" for authorization code flow.
+* `client_id`: The unique identifier of the client application.
+* `redirect_uri`: The URI where the authorization code will be sent after the user authorizes access.
+* `scope`: Optional, specifies the level of access requested (e.g., "read write").
+* `state`: Optional, recommended for preventing CSRF attacks.
+* `code_challenge` and `code_challenge_method`: PKCE parameters, required for public clients to enhance security.
+
+2. Endpoint Example
+
+```
+GET /authorize?response_type=code&client_id=your_client_id&redirect_uri=https://yourapp.com/callback&scope=read&state=xyz&code_challenge=abcd123&code_challenge_method=S256
+```
+
+**PKCE Challenge**
+The PKCE mechanism requires generating a code challenge and code verifier.
+
+1. Generate Code Challenge and Verifier
+* Verifier: Random string, 43-128 characters.
+* Challenge: SHA-256 hash of the verifier (Base64URL encoded).
+2. Supported Methods
+* `S256`: Recommended for security.
+* `plain`: Supported, but less secure.
+
+Authorization Code Generation
+Upon receiving the authorization request, RustifyAuth performs the following:
+
+1. Validate Client and PKCE: Ensures `client_id` is valid, `redirect_uri` is authorized, and PKCE parameters are correct.
+2. Generate Authorization Code: A unique, time-limited code is generated.
+3. Redirect to Client: RustifyAuth redirects the user back to the specified `redirect_uri` with the authorization code.
+
+**Token Exchange**
+To obtain an access token:
+
+1. Token Request
+The client sends the authorization code, `client_id`, `redirect_uri`, and `code_verifier` (PKCE verifier) to the token endpoint.
+
+```
+POST /token
+{
+  "client_id": "your_client_id",
+  "code": "authorization_code",
+  "redirect_uri": "https://yourapp.com/callback",
+  "code_verifier": "code_verifier_string"
+}
+```
+
+2. Token Validation and Exchange
+
+RustifyAuth validates the code, PKCE verifier, and expiration.
+Upon success, it returns an access token and refresh token to the client.
+
+**Token Response Structure**
+The token response contains the following attributes:
+
+* access_token: The token used to access resources.
+* refresh_token: The token used to obtain a new access token when the current one expires.
+* token_type: Usually "Bearer".
+* expires_in: Time in seconds for the token’s validity.
+* scope: The granted scope(s).
+
+**Error Handling**
+RustifyAuth handles various error cases in the Authorization Grant Flow. Below are common errors and suggested handling:
+
+* Invalid Code: Returned if the provided authorization code is invalid.
+* Expired Code: Returned if the authorization code has expired.
+* Invalid PKCE: Returned if the PKCE challenge validation fails.
+* Token Generation Error: Occurs if there’s an issue generating tokens.
+
+**Security Recommendations**
+To ensure a secure implementation:
+
+* Use PKCE: Especially for public clients to prevent authorization code interception.
+* Scope Validation: Ensure scopes are checked against authorized scopes.
+* Session Management: Use secure session cookies or tokens with HttpOnly and Secure flags.
+* Rate Limiting: Limit repeated authorization attempts to prevent brute-force attacks.
+
+**Example Code**
+Below is sample code for implementing the Authorization Grant Flow using RustifyAuth.
+
+Authorization Request:
+
+```
+let auth_request = AuthorizationRequest {
+    response_type: "code".to_string(),
+    client_id: "your_client_id".to_string(),
+    redirect_uri: "https://yourapp.com/callback".to_string(),
+    scope: Some("read write".to_string()),
+    state: Some("xyz".to_string()),
+    code_challenge: Some("base64url_encoded_sha256_challenge".to_string()),
+    code_challenge_method: Some("S256".to_string()),
+};
+```
+
+**Token Exchange:**
+
+```
+let token_request = TokenExchangeRequest {
+    client_id: "your_client_id".to_string(),
+    code: "authorization_code".to_string(),
+    redirect_uri: "https://yourapp.com/callback".to_string(),
+    code_verifier: "original_code_verifier".to_string(),
+};
+let token_response = rustify_auth.exchange_code_for_token(token_request);
+```
+
+**Advanced Use Cases**
+1. TOTP Authentication: For additional security, combine the Authorization Code Flow with TOTP for multifactor authentication.
+1. Introspection and Revocation: Enable introspection and revocation endpoints to manage and verify token validity.
