@@ -344,7 +344,7 @@ The following errors might occur during the device authorization flow:
 ***
 
 
-# Authorization Grant Type 
+# Authorization Grant Type Flow
 Welcome to the Authorization Grant Type Documentation for the RustifyAuth library! This page provides a comprehensive guide to implementing the Authorization Code Flow with PKCE (Proof Key for Code Exchange) in RustifyAuth, ensuring a secure and robust authorization process for developers.
 
 
