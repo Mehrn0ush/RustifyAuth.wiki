@@ -579,3 +579,149 @@ let token_response = handle_client_credentials(
 1. Scope Restrictions: Tailor scopes for specific clients to limit API access.
 2. Expiring Tokens: Set custom expiration durations for tokens, adapting to each client’s needs.
 3. Custom Token Claims: Embed additional claims in tokens, such as client information, to enhance authorization checks.
+
+
+***
+
+***
+
+# Extension Grant
+
+This section explains how to leverage extension grants, including custom and device code grants, for additional authorization flows beyond standard OAuth2 grants.
+
+## Overview
+The Extension Grant feature in RustifyAuth supports custom authorization requirements beyond standard flows. This guide includes instructions for:
+
+* Device Code Grant: Common in applications with limited input devices, like IoT devices or TVs.
+* Custom Grant Types: Enables developers to define unique grant types for specific requirements.
+
+## Device Code Grant Flow
+The Device Code Grant Flow enables users to authorize devices through a web or mobile interface, where the device itself has limited input options.
+
+## Generating a Device Code
+1. Initiate Device Code Request
+A request is sent to RustifyAuth to generate a device code for authorization, which responds with:
+
+* `device_code`: Unique code to identify the device.
+* `user_code`: Code displayed for the user to input on the authorization page.
+* `verification_uri`: URL for the user to input the code.
+* `expires_in`: Validity period of the device code.
+* `interval`: Polling interval for token requests.
+
+**Example:**
+
+```
+let handler = DefaultDeviceFlowHandler::new("https://example.com");
+let device_code_response = handler.generate_device_code();
+```
+
+2. Device Code Response
+
+```
+{
+  "device_code": "generated_device_code",
+  "user_code": "1234-5678",
+  "verification_uri": "https://example.com/device",
+  "expires_in": 600,
+  "interval": 5
+}
+```
+**Polling for Token**
+After the user authorizes, the device can begin polling for the access token:
+
+1. **Poll Device Code**
+The device periodically sends the device_code to RustifyAuth to check if authorization is complete.
+
+2. **Token Issuance**
+Once authorized, RustifyAuth returns an access token with an expiration time and scope.
+
+Example Polling:
+
+```
+let result = handler.poll_device_code("valid_device_code");
+```
+
+**Successful Token Response:**
+
+```
+{
+  "access_token": "device_access_token",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "device_refresh_token",
+  "scope": "read write"
+}
+```
+
+**Error Handling for Device Code**
+* Invalid Grant: Sent if the `device_code` is invalid or expired.
+* Pending Authorization: Returned when authorization is still pending.
+
+## Custom Extension Grant Flow
+The custom grant flow allows you to define unique grant types using the `ExtensionGrantHandler` interface.
+
+**Handling Custom Grant Requests**
+1. Implement Custom Grant Handler
+Define your custom grant requirements by implementing `ExtensionGrantHandler`. RustifyAuth validates the `grant_type` and parameters, allowing you to tailor the flow as needed.
+
+2. Custom Grant Token Issuance
+The handler returns a `TokenResponse` similar to other grants but can include custom scopes and expiration.
+
+**Example Code:**
+
+```
+let handler = CustomGrant;
+let mut params = HashMap::new();
+params.insert("custom_param".to_string(), "value".to_string());
+
+let result = handler.handle_extension_grant("urn:ietf:params:oauth:grant-type:custom-grant", &params);
+```
+
+
+**Response Example**
+
+```
+{
+  "access_token": "custom_access_token",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "custom_refresh_token",
+  "scope": "custom_scope"
+}
+```
+
+**Error Handling for Custom Grants**
+* Unsupported Grant Type: If an unsupported grant_type is provided, an error is returned.
+* Invalid Scope: Ensures requested scopes match the client's allowed permissions.
+
+**Example Code**
+Below is sample code for implementing a Device Code and Custom Grant with RustifyAuth.
+
+**Device Code Generation Example:**
+
+```
+let handler = DefaultDeviceFlowHandler::new("https://example.com");
+let device_code_response = handler.generate_device_code();
+```
+
+**Device Code Polling Example:**
+
+```
+let result = handler.poll_device_code("valid_device_code");
+if let Ok(token_response) = result {
+    println!("Access Token: {}", token_response.access_token);
+}
+```
+
+**Custom Grant Handler Example:**
+
+```
+let handler = CustomGrant;
+let mut params = HashMap::new();
+params.insert("custom_param".to_string(), "value".to_string());
+
+let result = handler.handle_extension_grant("urn:ietf:params:oauth:grant-type:custom-grant", &params);
+if let Ok(token_response) = result {
+    println!("Access Token: {}", token_response.access_token);
+}
+```
